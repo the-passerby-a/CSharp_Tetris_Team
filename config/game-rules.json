@@ -1,0 +1,10 @@
+{
+  "InitialDropIntervalMs": 300,
+  "MaximumSpeedIntervalMs": 150,
+  "SpeedCapLevel": 10,
+  "LockDelayMs": 500,
+  "MaximumLockResets": 15,
+  "KeyRepeatIntervalMs": 500,
+  "AiDecisionBudgetMs": 100,
+  "AiCommandBatchLimit": 32
+}

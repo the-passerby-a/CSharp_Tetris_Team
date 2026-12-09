@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -13,4 +13,7 @@
     <ProjectReference Include="..\Tetris.Infrastructure\Tetris.Infrastructure.csproj" />
   </ItemGroup>
 
-</Project>
+  <ItemGroup>
+    <Content Include="..\..\config\game-rules.json" Link="Config\game-rules.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup></Project>
+
