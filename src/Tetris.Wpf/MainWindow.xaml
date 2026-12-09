@@ -17,7 +17,7 @@
                 <Border Grid.Row="1" BorderBrush="#33415D" BorderThickness="1" CornerRadius="5" Background="#090E19">
                     <Canvas x:Name="BoardCanvas" Width="360" Height="480" ClipToBounds="True"/>
                 </Border>
-                <TextBlock Grid.Row="2" Text="← → 移动    ↑ / X 旋转    Z 反向旋转    ↓ 软降" Foreground="#8794AE" FontSize="12" Margin="0,12,0,0"/>
+                <TextBlock Grid.Row="2" Text="A / D 移动    Q / E 旋转    按住 S 加速下降" Foreground="#8794AE" FontSize="12" Margin="0,12,0,0"/>
             </Grid>
         </Border>
         <StackPanel Grid.Column="1" Margin="24,2,0,0">
@@ -35,3 +35,4 @@
         </StackPanel>
     </Grid>
 </Window>
+
