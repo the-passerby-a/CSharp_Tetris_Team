@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="TETRIS / BLOCKS" Height="720" Width="900" MinHeight="650" MinWidth="780"
         Background="#0B1020" Foreground="#EAF0FF" WindowStartupLocation="CenterScreen"
-        KeyDown="Window_KeyDown" KeyUp="Window_KeyUp" LostKeyboardFocus="Window_LostKeyboardFocus"
+        PreviewKeyDown="Window_KeyDown" KeyUp="Window_KeyUp" LostKeyboardFocus="Window_LostKeyboardFocus"
         Closing="Window_Closing">
     <Window.Resources>
         <SolidColorBrush x:Key="PanelBrush" Color="#121A2D"/><SolidColorBrush x:Key="MutedBrush" Color="#8794AE"/>
@@ -15,7 +15,16 @@
             <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <TextBlock Text="TETRIS" FontSize="18" FontWeight="Bold" Foreground="#72E0D1" Margin="0,0,0,12"/>
                 <Border Grid.Row="1" BorderBrush="#33415D" BorderThickness="1" CornerRadius="5" Background="#090E19">
-                    <Canvas x:Name="BoardCanvas" Width="360" Height="480" ClipToBounds="True"/>
+                    <Grid Width="360" Height="480">
+                        <Canvas x:Name="BoardCanvas" Width="360" Height="480" Focusable="True" ClipToBounds="True"/>
+                        <Border x:Name="GameOverOverlay" Background="#D9090E19" Visibility="Collapsed">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Width="260">
+                                <TextBlock Text="游戏结束" FontSize="32" FontWeight="Bold" Foreground="#F4F7FF" HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="FinalScoreText" FontSize="18" Foreground="#72E0D1" HorizontalAlignment="Center" Margin="0,14,0,20"/>
+                                <Button Content="再来一局  ·  R" Click="Restart_Click" HorizontalAlignment="Stretch"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
                 </Border>
                 <TextBlock Grid.Row="2" Text="A / D 移动    Q / E 旋转    按住 S 加速下降" Foreground="#8794AE" FontSize="12" Margin="0,12,0,0"/>
             </Grid>
@@ -26,7 +35,7 @@
             <Border Background="{StaticResource PanelBrush}" CornerRadius="14" Padding="16">
                 <StackPanel><TextBlock Text="SCORE · HEX" Foreground="{StaticResource MutedBrush}" FontSize="11"/><TextBlock x:Name="ScoreText" Text="0" FontSize="34" FontWeight="Bold" Foreground="#72E0D1"/><TextBlock Text="LEVEL" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,14,0,0"/><TextBlock x:Name="LevelText" Text="01" FontSize="24" FontWeight="SemiBold"/><TextBlock Text="LINES" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,14,0,0"/><TextBlock x:Name="LinesText" Text="0" FontSize="24" FontWeight="SemiBold"/></StackPanel>
             </Border>
-            <Border Background="{StaticResource PanelBrush}" CornerRadius="14" Padding="16" Margin="0,12,0,0"><StackPanel><TextBlock Text="NEXT PIECE" Foreground="{StaticResource MutedBrush}" FontSize="11"/><TextBlock x:Name="NextText" Text="—" FontSize="28" FontWeight="Bold" Margin="0,4,0,0"/><TextBlock Text="HELD PIECE" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,14,0,0"/><TextBlock x:Name="HeldText" Text="—" FontSize="24" FontWeight="Bold"/><TextBlock x:Name="BestText" Text="BEST  0" Foreground="#F6C66A" FontSize="13" Margin="0,14,0,0"/></StackPanel></Border>
+            <Border Background="{StaticResource PanelBrush}" CornerRadius="14" Padding="16" Margin="0,12,0,0"><StackPanel><TextBlock Text="NEXT PIECE" Foreground="{StaticResource MutedBrush}" FontSize="11"/><TextBlock x:Name="NextText" Text="—" FontSize="28" FontWeight="Bold" Margin="0,4,0,0"/><TextBlock Text="HELD PIECE" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,14,0,0"/><TextBlock x:Name="HeldText" Text="—" FontSize="24" FontWeight="Bold"/><TextBlock x:Name="BestText" Text="BEST  —" Foreground="#F6C66A" FontSize="13" Margin="0,14,0,0"/></StackPanel></Border>
             <Button x:Name="StartButton" Content="开始游戏  ·  Enter" Click="Start_Click" Margin="0,14,0,0"/>
             <Button Content="暂停 / 继续  ·  P" Click="Pause_Click"/>
             <Button Content="重新开始  ·  R" Click="Restart_Click"/>

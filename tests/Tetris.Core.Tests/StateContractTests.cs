@@ -40,7 +40,37 @@ public sealed class StateContractTests
     }
 
     [TestMethod]
-    public void CommandResultRejectsContradictoryStatus()
+    public void StartDoesNotResetARunningGame()
+    {
+        GameEngine engine = new();
+        GameState ready = engine.CreateInitialState(123);
+        GameState running = engine.Apply(ready, new GameCommand(GameCommandKind.Start)).State;
+        CommandResult duplicateStart = engine.Apply(running, new GameCommand(GameCommandKind.Start));
+
+        Assert.IsFalse(duplicateStart.Accepted);
+        Assert.AreEqual(CommandRejection.InvalidPhase, duplicateStart.Rejection);
+        Assert.AreEqual(GamePhase.Running, duplicateStart.State.Phase);
+        Assert.AreEqual(running.PieceSequence.RandomState, duplicateStart.State.PieceSequence.RandomState);
+    }
+
+    [TestMethod]
+    public void HardDropWithoutLineClearKeepsScoreAtZero()
+    {
+        GameEngine engine = new();
+        GameState running = engine.Apply(engine.CreateInitialState(123), new GameCommand(GameCommandKind.Start)).State;
+        CommandResult dropped = engine.Apply(running, new GameCommand(GameCommandKind.HardDrop));
+
+        Assert.IsTrue(dropped.Accepted);
+        Assert.AreEqual(0L, dropped.State.Score);
+        Assert.AreEqual(0, dropped.State.TotalLines);
+    }
+    [TestMethod]
+    public void NoClearedLinesAwardsNoPoints()
+    {
+        Assert.AreEqual(0L, new DefaultScoringRule().CalculatePoints(0, 1));
+    }
+
+    [TestMethod]    public void CommandResultRejectsContradictoryStatus()
     {
         GameState state = new(new Board(), null, [], new PieceSequenceState(7, [], 0), 0, 1, 0, GamePhase.Ready);
         Assert.ThrowsExactly<ArgumentException>(() => new CommandResult(state, true, CommandRejection.Collision, []));

@@ -10,6 +10,7 @@ public sealed class GameEngine : IGameEngine
     {
         ArgumentNullException.ThrowIfNull(s); var ev = new List<GameEvent>();
         if (!Enum.IsDefined(c.Kind) || c.Kind == GameCommandKind.AdvanceTime && (c.Elapsed <= TimeSpan.Zero || c.Elapsed > TimeSpan.FromSeconds(1))) return Reject(s, CommandRejection.InvalidCommand);
+        if (c.Kind == GameCommandKind.Start && s.Phase is not (GamePhase.Ready or GamePhase.GameOver)) return Reject(s, CommandRejection.InvalidPhase);
         if (c.Kind is GameCommandKind.Start or GameCommandKind.Restart) { var n = CreateInitialState(unchecked((int)(s.PieceSequence.RandomState + 1))); n = Spawn(n); ev.Add(new(GameEventKind.Started)); return Accept(n, ev); }
         if (c.Kind == GameCommandKind.TogglePause && s.Phase is GamePhase.Running or GamePhase.Paused) { var p = s.Phase == GamePhase.Running ? GamePhase.Paused : GamePhase.Running; ev.Add(new(p == GamePhase.Paused ? GameEventKind.Paused : GameEventKind.Resumed)); return Accept(Copy(s, phase:p), ev); }
         if (s.Phase != GamePhase.Running || s.ActivePiece is not { } a) return Reject(s, CommandRejection.InvalidPhase);
