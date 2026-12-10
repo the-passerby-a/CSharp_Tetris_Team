@@ -26,7 +26,7 @@ public sealed class StandardPieceCatalog : IPieceCatalog
         for (int i = 0; i < 4; i++)
         {
             rotations.Add(current);
-            current = current.Select(c => new CellOffset(-c.Y, c.X)).ToArray();
+            if (id != "O") current = current.Select(c => new CellOffset(-c.Y, c.X)).ToArray();
         }
         return new PieceDefinition(id, rotations);
     }
@@ -88,4 +88,3 @@ public sealed class LinearLevelSpeedRule : ILevelSpeedRule
         return TimeSpan.FromMilliseconds(Math.Max(1, ms));
     }
 }
-
