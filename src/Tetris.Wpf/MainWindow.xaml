@@ -29,7 +29,8 @@
                 <TextBlock Grid.Row="2" Text="A / D 移动    Q / E 旋转    按住 S 加速下降" Foreground="#8794AE" FontSize="12" Margin="0,12,0,0"/>
             </Grid>
         </Border>
-        <StackPanel Grid.Column="1" Margin="24,2,0,0">
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,2,0,0">
             <TextBlock Text="PLAY / SOLO" Foreground="#72E0D1" FontSize="12" FontWeight="Bold"/>
             <TextBlock Text="BLOCKS" FontSize="30" FontWeight="Bold" Margin="0,2,0,20"/>
             <Border Background="{StaticResource PanelBrush}" CornerRadius="14" Padding="16">
@@ -39,9 +40,12 @@
             <Button x:Name="StartButton" Content="开始游戏  ·  Enter" Click="Start_Click" Margin="0,14,0,0"/>
             <Button Content="暂停 / 继续  ·  P" Click="Pause_Click"/>
             <Button Content="重新开始  ·  R" Click="Restart_Click"/>
+            <Button Content="历史排行榜" Click="Leaderboard_Click"/>
+            <TextBlock x:Name="HistoryWarning" Foreground="#F6C66A" TextWrapping="Wrap"/>
             <TextBlock Text="SPACE  硬降    C  暂存" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,14,0,0"/>
             <TextBlock x:Name="StatusText" Text="准备就绪" Foreground="#B9C7DE" TextWrapping="Wrap" Margin="0,14,0,0"/>
         </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Window>
 
