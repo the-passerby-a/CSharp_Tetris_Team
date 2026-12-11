@@ -12,14 +12,18 @@ dotnet test Tetris.sln
 dotnet run --project src/Tetris.Wpf/Tetris.Wpf.csproj
 ```
 
-发布 Windows x64 版本：
+也可以直接双击根目录的 `启动游戏.cmd`。它会按 `publish` → `bin\Release` → `bin\Debug` 的顺序寻找可执行文件；都没有时，才使用 `dotnet run` 启动。启动脚本按自身所在目录定位程序，换一台电脑或换一个目录后不需要修改快捷方式。
+
+发布可在其他电脑直接运行的 Windows x64 版本（自包含，不要求目标电脑安装 .NET）：
 
 ```powershell
-dotnet publish src/Tetris.Wpf/Tetris.Wpf.csproj -c Release -r win-x64 --self-contained false -o publish
+dotnet publish src/Tetris.Wpf/Tetris.Wpf.csproj -c Release -r win-x64 --self-contained true -o publish
 .\publish\Tetris.Wpf.exe
 ```
 
-分发整个 `publish` 文件夹。运行该版本的电脑需要安装 .NET 10 Windows Desktop Runtime（x64）。程序使用 Windows 自带的 SQLite 引擎。
+把整个 `publish` 文件夹复制到另一台 Windows 10/11 x64 电脑即可运行，不需要安装 .NET 运行时。若只需要体积较小的框架依赖版本，可把 `--self-contained true` 改为 `--self-contained false`，此时目标电脑必须安装 .NET 10 Windows Desktop Runtime（x64）。SQLite 使用 Windows 10/11 自带的 SQLite 引擎（`winsqlite3.dll`），不额外依赖第三方数据库服务。
+
+本轮课程提交使用 `publish/` 的框架依赖版；目标电脑需安装 .NET 10 Windows Desktop Runtime（x64）。需要脱离运行时的版本时再运行 `发布游戏.cmd`。
 
 ## 操作
 
@@ -48,6 +52,8 @@ dotnet publish src/Tetris.Wpf/Tetris.Wpf.csproj -c Release -r win-x64 --self-con
 | `Save/Default/history.db` | 本次选做：SQLite 保存多局成绩，供排行榜查询。首局完成时自动建库。 |
 
 存档目录需要写权限。历史库损坏、被独占或不能写入时，游戏会提示本局保存失败，仍可继续开局。读取错误在排行榜窗口内显示。数据库损坏时保留原文件。解除占用或恢复权限后，下一局会再次尝试保存。XML 最高分与历史库独立读写。
+
+`Config/game-rules.json` 位于可执行文件旁，用于调整下落间隔、锁定延迟和按键重复速度；文件缺失或内容非法时自动回退到内置默认值，不影响启动。
 
 **验收示例**
 
@@ -83,3 +89,9 @@ dotnet publish src/Tetris.Wpf/Tetris.Wpf.csproj -c Release -r win-x64 --self-con
 - `tests/Tetris.Core.Tests`、`tests/Tetris.App.Tests`：核心玩法、状态复制、存储与异常场景。SQLite 测试使用独立临时目录。
 
 更新前的说明保存在 [README.original.md](README.original.md)。
+
+## 便携运行说明
+
+- 按上面的自包含命令发布后，产物是 Windows x64 程序；复制时要保留整个 `publish` 文件夹，不能只复制 `Tetris.Wpf.exe`。本轮提交使用已验证的框架依赖版；需要自包含版时运行 `发布游戏.cmd`，首次会从 NuGet 还原 win-x64 运行时包。
+- 指向原作者电脑绝对路径的旧快捷方式已删除；请使用 `启动游戏.cmd` 或 `publish\Tetris.Wpf.exe`。
+- 程序把 `Save/Default` 写在可执行文件旁；若该目录只读，游戏会提示保存失败但继续运行，可以把整个发布目录放到用户可写的位置。

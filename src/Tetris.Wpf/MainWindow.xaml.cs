@@ -25,7 +25,22 @@ public partial class MainWindow : Window
     private async void Start_Click(object sender,RoutedEventArgs e)=>await DispatchCommandAsync(GameCommandKind.Start);
     private async void Restart_Click(object sender,RoutedEventArgs e)=>await DispatchCommandAsync(GameCommandKind.Restart);
     private async void Pause_Click(object sender,RoutedEventArgs e)=>await DispatchCommandAsync(GameCommandKind.TogglePause);
-    private async Task DispatchCommandAsync(GameCommandKind command){if(!_bestLoaded && command is GameCommandKind.Start or GameCommandKind.Restart)return;var result=await _session.SubmitAsync(new(command));if(!result.Accepted)return;if(command is GameCommandKind.Start or GameCommandKind.Restart){StatusText.Text="游戏进行中";Keyboard.Focus(BoardCanvas);}else if(command==GameCommandKind.TogglePause)StatusText.Text=_session.Current.Phase==GamePhase.Paused?"已暂停":"继续游戏";}
+    private async Task DispatchCommandAsync(GameCommandKind command)
+    {
+        if(!_bestLoaded && command is GameCommandKind.Start or GameCommandKind.Restart)return;
+        try
+        {
+            var result=await _session.SubmitAsync(new(command));
+            if(!result.Accepted)return;
+            if(command is GameCommandKind.Start or GameCommandKind.Restart){StatusText.Text="游戏进行中";Keyboard.Focus(BoardCanvas);}
+            else if(command==GameCommandKind.TogglePause)StatusText.Text=_session.Current.Phase==GamePhase.Paused?"已暂停":"继续游戏";
+        }
+        catch(Exception)
+        {
+            // A closing window or a stopped session must never turn an input into an app crash.
+            if(!_closing)StatusText.Text="操作未能完成，请重试";
+        }
+    }
     private void Session_Changed(object? sender, GameChangedEventArgs e)
     {
         // GameSession publishes events in order, even when gravity and a key press coincide.
@@ -53,13 +68,19 @@ public partial class MainWindow : Window
 
     private async Task RecordHistoryAsync(Task previous, RoundScore score)
     {
-        await previous.ConfigureAwait(false);
-        var failure = await _history.RecordAsync(score).ConfigureAwait(false);
-        await Dispatcher.InvokeAsync(() =>
+        try { await previous.ConfigureAwait(false); } catch { }
+        StorageFailure failure;
+        try { failure = await _history.RecordAsync(score).ConfigureAwait(false); }
+        catch { failure = StorageFailure.IoError; }
+        try
         {
-            HistoryWarning.Text = failure == StorageFailure.None
-                ? string.Empty : "本局成绩未保存。" + LeaderboardWindow.Describe(failure);
-        });
+            await Dispatcher.InvokeAsync(() =>
+            {
+                HistoryWarning.Text = failure == StorageFailure.None
+                    ? string.Empty : "本局成绩未保存。" + LeaderboardWindow.Describe(failure);
+            });
+        }
+        catch { }
     }
 
     private async void Leaderboard_Click(object sender, RoutedEventArgs e)
@@ -73,6 +94,10 @@ public partial class MainWindow : Window
             if (_closing) return;
             var window = new LeaderboardWindow(_history, Volatile.Read(ref _pendingHistory)) { Owner = this };
             window.ShowDialog();
+        }
+        catch (Exception)
+        {
+            if (!_closing) HistoryWarning.Text = "排行榜暂时无法打开。";
         }
         finally { button.IsEnabled = true; }
     }
@@ -122,8 +147,8 @@ public partial class MainWindow : Window
         IsEnabled = false;
         _repeat.Stop();
         _softDropRepeat.Stop();
-        await _session.DisposeAsync();
-        await Volatile.Read(ref _pendingHistory);
+        try { await _session.DisposeAsync(); } catch { }
+        try { await Volatile.Read(ref _pendingHistory); } catch { }
         Closing -= Window_Closing;
         // The save may have completed synchronously inside the original Closing event.
         _ = Dispatcher.InvokeAsync(Close);

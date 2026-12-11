@@ -10,29 +10,36 @@ public partial class LeaderboardWindow : Window
         InitializeComponent();
         Loaded += async (_, _) =>
         {
-            await pendingSave;
-            var result = await history.GetTopTenAsync();
-            if (!IsVisible) return;
-            if (result.Failure != StorageFailure.None)
+            try
             {
-                Notice.Text = "无法读取排行榜。" + Describe(result.Failure);
-                return;
+                try { await pendingSave; } catch { }
+                var result = await history.GetTopTenAsync();
+                if (!IsVisible) return;
+                if (result.Failure != StorageFailure.None)
+                {
+                    Notice.Text = "无法读取排行榜。" + Describe(result.Failure);
+                    return;
+                }
+                if (result.Scores.Count == 0)
+                {
+                    Notice.Text = "还没有成绩。完成一局游戏后即可上榜。";
+                    return;
+                }
+                ScoresGrid.ItemsSource = result.Scores.Select((score, index) => new
+                {
+                    Rank = index + 1,
+                    HexScore = score.Score.ToString("X"),
+                    score.Level,
+                    score.Lines,
+                    Finished = score.FinishedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")
+                }).ToList();
+                Notice.Visibility = Visibility.Collapsed;
+                ScoresGrid.Visibility = Visibility.Visible;
             }
-            if (result.Scores.Count == 0)
+            catch (Exception)
             {
-                Notice.Text = "还没有成绩。完成一局游戏后即可上榜。";
-                return;
+                if (IsVisible) Notice.Text = "无法读取排行榜。请检查数据库路径和磁盘空间。";
             }
-            ScoresGrid.ItemsSource = result.Scores.Select((score, index) => new
-            {
-                Rank = index + 1,
-                HexScore = score.Score.ToString("X"),
-                score.Level,
-                score.Lines,
-                Finished = score.FinishedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")
-            }).ToList();
-            Notice.Visibility = Visibility.Collapsed;
-            ScoresGrid.Visibility = Visibility.Visible;
         };
     }
 
