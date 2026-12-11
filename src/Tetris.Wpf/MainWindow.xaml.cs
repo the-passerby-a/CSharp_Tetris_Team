@@ -14,6 +14,10 @@ using Tetris.Infrastructure;
 namespace Tetris.Wpf;
 public partial class MainWindow : Window
 {
+    private readonly IScoreHistory _history = new SqliteScoreHistory();
+    private Task _pendingHistory = Task.CompletedTask;
+    private Guid _roundId;
+
     private const int Cell=30; private readonly GameTuningOptions _tuning;
     private static readonly Dictionary<string,Color> Colors=new(StringComparer.Ordinal){{"I",Color.FromRgb(80,210,225)},{"O",Color.FromRgb(245,202,83)},{"T",Color.FromRgb(177,117,237)},{"S",Color.FromRgb(103,218,145)},{"Z",Color.FromRgb(245,105,112)},{"J",Color.FromRgb(93,145,244)},{"L",Color.FromRgb(246,155,86)}};
     private readonly GameEngine _engine; private readonly GameSession _session; private readonly HashSet<Key> _pressed=[]; private readonly System.Windows.Threading.DispatcherTimer _repeat; private readonly System.Windows.Threading.DispatcherTimer _softDropRepeat; private readonly IHighScoreStore _store; private long _best; private bool _bestLoaded; private bool _closing;
@@ -22,7 +26,56 @@ public partial class MainWindow : Window
     private async void Restart_Click(object sender,RoutedEventArgs e)=>await DispatchCommandAsync(GameCommandKind.Restart);
     private async void Pause_Click(object sender,RoutedEventArgs e)=>await DispatchCommandAsync(GameCommandKind.TogglePause);
     private async Task DispatchCommandAsync(GameCommandKind command){if(!_bestLoaded && command is GameCommandKind.Start or GameCommandKind.Restart)return;var result=await _session.SubmitAsync(new(command));if(!result.Accepted)return;if(command is GameCommandKind.Start or GameCommandKind.Restart){StatusText.Text="游戏进行中";Keyboard.Focus(BoardCanvas);}else if(command==GameCommandKind.TogglePause)StatusText.Text=_session.Current.Phase==GamePhase.Paused?"已暂停":"继续游戏";}
-    private void Session_Changed(object? sender,GameChangedEventArgs e){_ = Dispatcher.BeginInvoke(async ()=>{Render(e.Snapshot);if(e.Snapshot.Phase==GamePhase.GameOver && e.Snapshot.Score>_best){_best=e.Snapshot.Score;BestText.Text=$"BEST  {_best:X}";await SaveBestAsync();}});}
+    private void Session_Changed(object? sender, GameChangedEventArgs e)
+    {
+        // GameSession publishes events in order, even when gravity and a key press coincide.
+        if (e.Events.Any(item => item.Kind == GameEventKind.Started))
+            _roundId = Guid.NewGuid();
+        if (e.Events.Any(item => item.Kind == GameEventKind.GameOver))
+        {
+            var score = new RoundScore(_roundId, DateTimeOffset.UtcNow, e.Snapshot.Score,
+                e.Snapshot.Level, e.Snapshot.TotalLines);
+            var save = RecordHistoryAsync(Volatile.Read(ref _pendingHistory), score);
+            Volatile.Write(ref _pendingHistory, save);
+        }
+
+        _ = Dispatcher.BeginInvoke(async () =>
+        {
+            Render(e.Snapshot);
+            if (e.Snapshot.Phase == GamePhase.GameOver && e.Snapshot.Score > _best)
+            {
+                _best = e.Snapshot.Score;
+                BestText.Text = $"BEST  {_best:X}";
+                await SaveBestAsync();
+            }
+        });
+    }
+
+    private async Task RecordHistoryAsync(Task previous, RoundScore score)
+    {
+        await previous.ConfigureAwait(false);
+        var failure = await _history.RecordAsync(score).ConfigureAwait(false);
+        await Dispatcher.InvokeAsync(() =>
+        {
+            HistoryWarning.Text = failure == StorageFailure.None
+                ? string.Empty : "本局成绩未保存。" + LeaderboardWindow.Describe(failure);
+        });
+    }
+
+    private async void Leaderboard_Click(object sender, RoutedEventArgs e)
+    {
+        var button = (Button)sender;
+        button.IsEnabled = false;
+        try
+        {
+            if (_session.Current.Phase == GamePhase.Running)
+                await DispatchCommandAsync(GameCommandKind.TogglePause);
+            if (_closing) return;
+            var window = new LeaderboardWindow(_history, Volatile.Read(ref _pendingHistory)) { Owner = this };
+            window.ShowDialog();
+        }
+        finally { button.IsEnabled = true; }
+    }
     private void Render(GameSnapshot s){BoardCanvas.Children.Clear();double w=BoardCanvas.Width/Board.Width,h=BoardCanvas.Height/Board.Height;for(int y=0;y<Board.Height;y++)for(int x=0;x<Board.Width;x++){var id=s.Board.GetCell(x,y);if(id is not null)DrawCell(x,y,id,w,h,0.98);else{var grid=new Rectangle{Width=w-1,Height=h-1,Fill=new SolidColorBrush(Color.FromRgb(15,22,36)),Stroke=new SolidColorBrush(Color.FromRgb(24,34,52)),StrokeThickness=.6};Canvas.SetLeft(grid,x*w);Canvas.SetTop(grid,y*h);BoardCanvas.Children.Add(grid);}}
         if(s.ActivePiece is { } a){var def=new StandardPieceCatalog();if(def.TryGet(a.PieceId,out var pd)&&pd is not null)foreach(var c in pd.Rotations[a.Rotation]){int y=a.Y+c.Y;if(y>=0)DrawCell(a.X+c.X,y,a.PieceId,w,h,.98);}}
         ScoreText.Text=s.Score.ToString("X");LevelText.Text=s.Level.ToString("00");LinesText.Text=s.TotalLines.ToString();NextText.Text=s.NextPieces.FirstOrDefault()??"—";HeldText.Text=s.HeldPieceId??"—";GameOverOverlay.Visibility=s.Phase==GamePhase.GameOver?Visibility.Visible:Visibility.Collapsed;if(s.Phase==GamePhase.GameOver){FinalScoreText.Text=$"本局分数  {s.Score:X}";StatusText.Text="游戏结束 · 按 R 再来一局";}else if(s.Phase==GamePhase.Ready)StatusText.Text="按 Enter 开始";else if(s.Phase==GamePhase.Paused)StatusText.Text="已暂停";}
@@ -59,7 +112,22 @@ public partial class MainWindow : Window
             StatusText.Text="最高分存档损坏：原文件已保留，新纪录仅在本次运行中";
         else if(!result.Succeeded)
             StatusText.Text="新纪录仅在本次运行中：最高分存档暂时无法写入";
-    }    private async void Window_Closing(object? sender,CancelEventArgs e){if(_closing)return;e.Cancel=true;_closing=true;_repeat.Stop();_softDropRepeat.Stop();await _session.DisposeAsync();Closing-=Window_Closing;Close();}
+    }
+
+    private async void Window_Closing(object? sender, CancelEventArgs e)
+    {
+        e.Cancel = true;
+        if (_closing) return;
+        _closing = true;
+        IsEnabled = false;
+        _repeat.Stop();
+        _softDropRepeat.Stop();
+        await _session.DisposeAsync();
+        await Volatile.Read(ref _pendingHistory);
+        Closing -= Window_Closing;
+        // The save may have completed synchronously inside the original Closing event.
+        _ = Dispatcher.InvokeAsync(Close);
+    }
 }
 
 
