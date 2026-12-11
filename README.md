@@ -66,6 +66,10 @@ dotnet publish src/Tetris.Wpf/Tetris.Wpf.csproj -c Release -r win-x64 --self-con
 
 ![历史前十名窗口显示 C8 分与零分两条对局记录](docs/screenshots/leaderboard.png)
 
+再完成一局后，新成绩 `64`（100 分）排在 `C8`（200 分）和零分之间。
+
+![三局成绩按分数从高到低排列：C8、64、0](docs/screenshots/leaderboard-three-rounds.png)
+
 **数据库被占用**。本局结束时，界面提示成绩未能保存，玩家仍可点击“再来一局”。
 
 ![游戏结束画面和右侧数据库被占用的提示](docs/screenshots/database-busy.png)
